@@ -1,0 +1,461 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Larpcord</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap');
+        
+        body {
+            font-family: 'Plus Jakarta Sans', sans-serif;
+            background-color: #0b0c10;
+        }
+
+        /* Smooth custom scrollbars */
+        ::-webkit-scrollbar {
+            width: 6px;
+            height: 6px;
+        }
+        ::-webkit-scrollbar-track {
+            background: #111217;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #2f3136;
+            border-radius: 4px;
+        }
+        ::-webkit-scrollbar-thumb:hover {
+            background: #4f545c;
+        }
+
+        /* Animations */
+        @keyframes fadeIn {
+            from { opacity: 0; transform: scale(0.95); }
+            to { opacity: 1; transform: scale(1); }
+        }
+        .animate-fade-in {
+            animation: fadeIn 0.3s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+        }
+    </style>
+</head>
+<body class="text-gray-200 h-screen overflow-hidden flex items-center justify-center">
+
+    <div id="gateway-screen" class="w-full max-w-md p-8 bg-[#16171d] rounded-2xl border border-zinc-800 shadow-2xl animate-fade-in mx-4">
+        <div class="text-center mb-8">
+            <div class="inline-flex p-3 bg-indigo-600/10 text-indigo-400 rounded-2xl mb-4 border border-indigo-500/20">
+                <i data-lucide="shield-check" class="w-8 h-8"></i>
+            </div>
+            <h1 class="text-3xl font-bold text-white tracking-tight">Larpcord</h1>
+            <p class="text-zinc-400 mt-2 text-sm">Enter the secret access code to enter the forum</p>
+        </div>
+        <form id="gateway-form" class="space-y-4">
+            <div>
+                <label class="block text-xs font-semibold uppercase tracking-wider text-zinc-400 mb-2">Access Code</label>
+                <input type="password" id="access-code" placeholder="••••••••" required
+                    class="w-full bg-[#1e2026] border border-zinc-700/60 rounded-xl px-4 py-3 text-white placeholder-zinc-600 focus:outline-none focus:border-indigo-500 transition-all text-center tracking-widest">
+            </div>
+            <p id="gateway-error" class="text-rose-400 text-xs hidden text-center font-medium">❌ Invalid access code.</p>
+            <button type="submit" class="w-full bg-indigo-600 hover:bg-indigo-500 active:scale-[0.98] text-white font-semibold py-3 rounded-xl transition-all shadow-lg shadow-indigo-600/20">
+                Verify Code
+            </button>
+        </form>
+    </div>
+
+    <div id="register-screen" class="w-full max-w-md p-8 bg-[#16171d] rounded-2xl border border-zinc-800 shadow-2xl animate-fade-in mx-4 hidden">
+        <div class="text-center mb-8">
+            <div class="inline-flex p-3 bg-emerald-600/10 text-emerald-400 rounded-2xl mb-4 border border-emerald-500/20">
+                <i data-lucide="user-plus" class="w-8 h-8"></i>
+            </div>
+            <h1 class="text-3xl font-bold text-white tracking-tight">Create Profile</h1>
+            <p class="text-zinc-400 mt-2 text-sm">Choose a username to identity yourself in Larpcord</p>
+        </div>
+        <form id="register-form" class="space-y-4">
+            <div>
+                <label class="block text-xs font-semibold uppercase tracking-wider text-zinc-400 mb-2">Username</label>
+                <input type="text" id="username" placeholder="e.g., CyberLarp" max="15" required
+                    class="w-full bg-[#1e2026] border border-zinc-700/60 rounded-xl px-4 py-3 text-white placeholder-zinc-600 focus:outline-none focus:border-emerald-500 transition-all">
+            </div>
+            <button type="submit" class="w-full bg-emerald-600 hover:bg-emerald-500 active:scale-[0.98] text-white font-semibold py-3 rounded-xl transition-all shadow-lg shadow-emerald-600/20">
+                Launch App
+            </button>
+        </form>
+    </div>
+
+    <div id="main-app" class="w-full h-full flex hidden opacity-0 transition-opacity duration-300">
+        
+        <div class="w-[72px] bg-[#0e0f12] flex flex-col items-center py-4 space-y-2 border-r border-zinc-900/50">
+            <button onclick="switchTab('friends')" class="group relative w-12 h-12 bg-zinc-800 hover:bg-indigo-600 text-zinc-300 hover:text-white rounded-3xl hover:rounded-2xl transition-all duration-300 flex items-center justify-center shadow-lg">
+                <i data-lucide="layout-dashboard" class="w-5 h-5"></i>
+                <span class="absolute left-16 bg-zinc-900 text-xs px-2 py-1 rounded shadow-md whitespace-nowrap opacity-0 group-hover:opacity-100 transition-opacity z-50 pointer-events-none">Home & Friends</span>
+            </button>
+            
+            <div class="w-8 h-[2px] bg-zinc-800 rounded my-1"></div>
+
+            <div id="server-list" class="flex flex-col space-y-2 overflow-y-auto w-full items-center">
+                </div>
+
+            <button onclick="toggleModal('create-server-modal', true)" class="group relative w-12 h-12 bg-zinc-800 hover:bg-emerald-600 text-emerald-400 hover:text-white rounded-3xl hover:rounded-2xl transition-all duration-300 flex items-center justify-center border border-dashed border-zinc-700 hover:border-transparent">
+                <i data-lucide="plus" class="w-5 h-5"></i>
+                <span class="absolute left-16 bg-zinc-900 text-xs px-2 py-1 rounded shadow-md whitespace-nowrap opacity-0 group-hover:opacity-100 transition-opacity z-50 pointer-events-none">Create Server</span>
+            </button>
+        </div>
+
+        <div class="w-60 bg-[#121318] flex flex-col border-r border-zinc-900/50">
+            <div class="h-14 border-b border-zinc-900/80 px-4 flex items-center justify-between shadow-sm">
+                <span id="sidebar-header-title" class="font-bold text-white tracking-wide truncate text-sm">Larpcord Home</span>
+                <span class="text-[10px] uppercase font-bold tracking-widest bg-zinc-800 px-1.5 py-0.5 rounded text-zinc-400">v1.0</span>
+            </div>
+
+            <div id="server-sidebar" class="flex-1 overflow-y-auto px-2 py-3 space-y-[2px] hidden">
+                <div class="text-xs font-semibold text-zinc-500 uppercase px-2 mb-2 tracking-wider">Text Channels</div>
+                <button class="w-full flex items-center space-x-2 bg-zinc-800/50 text-white px-2 py-2 rounded-lg text-sm font-medium">
+                    <i data-lucide="hash" class="w-4 h-4 text-zinc-400"></i>
+                    <span>general</span>
+                </button>
+                <button class="w-full flex items-center space-x-2 text-zinc-400 hover:bg-zinc-800/30 hover:text-zinc-200 px-2 py-2 rounded-lg text-sm font-medium transition-all">
+                    <i data-lucide="hash" class="w-4 h-4 text-zinc-500"></i>
+                    <span>memes-and-larps</span>
+                </button>
+            </div>
+
+            <div id="friends-sidebar" class="flex-1 overflow-y-auto px-2 py-3 space-y-1">
+                <button onclick="filterFriends('all')" class="w-full flex items-center space-x-3 bg-zinc-800/60 text-white px-3 py-2.5 rounded-xl text-sm font-medium transition-all">
+                    <i data-lucide="users" class="w-4 h-4 text-indigo-400"></i>
+                    <span>All Friends</span>
+                </button>
+                <button onclick="toggleModal('add-friend-modal', true)" class="w-full flex items-center space-x-3 text-emerald-400 hover:bg-emerald-500/10 px-3 py-2.5 rounded-xl text-sm font-medium transition-all border border-transparent hover:border-emerald-500/20">
+                    <i data-lucide="user-plus" class="w-4 h-4"></i>
+                    <span>Add Friend</span>
+                </button>
+            </div>
+
+            <div class="p-3 bg-[#0d0e11] flex items-center justify-between border-t border-zinc-900">
+                <div class="flex items-center space-x-2.5 overflow-hidden">
+                    <div class="relative flex-shrink-0">
+                        <div class="w-8 h-8 bg-gradient-to-tr from-indigo-500 to-purple-500 rounded-full flex items-center justify-center font-bold text-xs text-white" id="user-avatar-initial">
+                            U
+                        </div>
+                        <div class="absolute bottom-0 right-0 w-2.5 h-2.5 bg-emerald-500 rounded-full border-2 border-[#0d0e11]"></div>
+                    </div>
+                    <div class="overflow-hidden">
+                        <div class="text-sm font-semibold text-white truncate" id="current-username">Username</div>
+                        <div class="text-[10px] text-zinc-500 font-medium">Online</div>
+                    </div>
+                </div>
+                <button onclick="location.reload()" class="text-zinc-500 hover:text-rose-400 p-1.5 rounded-lg hover:bg-zinc-800/40 transition-all" title="Log Out">
+                    <i data-lucide="log-out" class="w-4 h-4"></i>
+                </button>
+            </div>
+        </div>
+
+        <div class="flex-1 bg-[#1a1b22] flex flex-col min-w-0">
+            
+            <div id="friends-tab" class="flex-1 flex flex-col min-h-0">
+                <div class="h-14 border-b border-zinc-900/80 px-6 flex items-center shadow-sm justify-between">
+                    <div class="flex items-center space-x-2 font-semibold text-white">
+                        <i data-lucide="users" class="w-5 h-5 text-zinc-400"></i>
+                        <span>Friends</span>
+                    </div>
+                </div>
+                <div class="flex-1 p-6 overflow-y-auto">
+                    <h2 class="text-xs font-bold uppercase tracking-wider text-zinc-500 mb-4">Direct Contacts</h2>
+                    <div id="friends-display-list" class="grid grid-cols-1 md:grid-cols-2 gap-3">
+                        </div>
+                </div>
+            </div>
+
+            <div id="chat-tab" class="flex-1 flex flex-col min-h-0 hidden">
+                <div class="h-14 border-b border-zinc-900/80 px-6 flex items-center justify-between shadow-sm">
+                    <div class="flex items-center space-x-2">
+                        <i data-lucide="hash" class="w-5 h-5 text-zinc-400"></i>
+                        <span class="font-semibold text-white">general</span>
+                    </div>
+                    <button id="invite-btn" class="flex items-center space-x-1.5 bg-indigo-600/10 border border-indigo-500/20 hover:bg-indigo-600 text-indigo-400 hover:text-white px-3 py-1.5 rounded-lg text-xs font-semibold transition-all">
+                        <i data-lucide="link" class="w-3.5 h-3.5"></i>
+                        <span>Copy Invite Link</span>
+                    </button>
+                </div>
+                
+                <div id="chat-messages" class="flex-1 overflow-y-auto p-6 space-y-4">
+                    </div>
+
+                <div class="p-4 bg-[#1a1b22]">
+                    <form id="chat-form" class="relative flex items-center">
+                        <input type="text" id="chat-input" placeholder="Message #general..." autocomplete="off"
+                            class="w-full bg-[#22242d] border border-zinc-800 focus:border-zinc-700/80 rounded-xl pl-4 pr-12 py-3.5 text-sm text-white placeholder-zinc-500 focus:outline-none transition-all">
+                        <button type="submit" class="absolute right-3 p-2 bg-indigo-600 hover:bg-indigo-500 text-white rounded-lg transition-all active:scale-95">
+                            <i data-lucide="send" class="w-4 h-4"></i>
+                        </button>
+                    </form>
+                </div>
+            </div>
+
+        </div>
+    </div>
+
+    <div id="create-server-modal" class="fixed inset-0 bg-black/70 backdrop-blur-sm flex items-center justify-center p-4 hidden z-50">
+        <div class="bg-[#16171d] border border-zinc-800 w-full max-w-md rounded-2xl p-6 shadow-2xl animate-fade-in">
+            <h3 class="text-xl font-bold text-white mb-2">Create Your Space</h3>
+            <p class="text-zinc-400 text-xs mb-4">Give your custom server a voice. You can instantly share the invite link with friends afterward.</p>
+            <form id="create-server-form" class="space-y-4">
+                <div>
+                    <label class="block text-xs font-semibold uppercase text-zinc-400 mb-2">Server Name</label>
+                    <input type="text" id="new-server-name" placeholder="The Chill Zone" required
+                        class="w-full bg-[#1e2026] border border-zinc-700 rounded-xl px-4 py-2.5 text-white placeholder-zinc-600 focus:outline-none focus:border-indigo-500 transition-all">
+                </div>
+                <div class="flex justify-end space-x-3 pt-2">
+                    <button type="button" onclick="toggleModal('create-server-modal', false)" class="px-4 py-2 text-sm font-medium text-zinc-400 hover:text-white transition-all">Cancel</button>
+                    <button type="submit" class="bg-indigo-600 hover:bg-indigo-500 text-white px-5 py-2 rounded-xl text-sm font-semibold transition-all">Create Server</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <div id="add-friend-modal" class="fixed inset-0 bg-black/70 backdrop-blur-sm flex items-center justify-center p-4 hidden z-50">
+        <div class="bg-[#16171d] border border-zinc-800 w-full max-w-md rounded-2xl p-6 shadow-2xl animate-fade-in">
+            <h3 class="text-xl font-bold text-white mb-2">Add a Friend</h3>
+            <p class="text-zinc-400 text-xs mb-4">Enter your friend's global username to add them to your contacts.</p>
+            <form id="add-friend-form" class="space-y-4">
+                <div>
+                    <label class="block text-xs font-semibold uppercase text-zinc-400 mb-2">Username</label>
+                    <input type="text" id="new-friend-name" placeholder="Enter username..." required
+                        class="w-full bg-[#1e2026] border border-zinc-700 rounded-xl px-4 py-2.5 text-white placeholder-zinc-600 focus:outline-none focus:border-emerald-500 transition-all">
+                </div>
+                <div class="flex justify-end space-x-3 pt-2">
+                    <button type="button" onclick="toggleModal('add-friend-modal', false)" class="px-4 py-2 text-sm font-medium text-zinc-400 hover:text-white transition-all">Cancel</button>
+                    <button type="submit" class="bg-emerald-600 hover:bg-emerald-500 text-white px-5 py-2 rounded-xl text-sm font-semibold transition-all">Send Friend Request</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <script>
+        // Application State
+        let currentUser = "";
+        let currentActiveServerId = null;
+        
+        let servers = [
+            { id: 1, name: "General Hub", code: "hub-101", messages: [{ user: "System", text: "Welcome to General Hub! Type away." }] },
+            { id: 2, name: "Gaming Hub", code: "game-mode", messages: [{ user: "GamerPro", text: "Anyone down for a match tonight?" }] }
+        ];
+
+        let friends = [
+            { name: "AlphaLarp", status: "Online" },
+            { name: "StrikoCompanion", status: "Away" }
+        ];
+
+        // 1. GATEWAY VALIDATION
+        document.getElementById('gateway-form').addEventListener('submit', function(e) {
+            e.preventDefault();
+            const inputCode = document.getElementById('access-code').value;
+            
+            if (inputCode === "striko") {
+                document.getElementById('gateway-screen').classList.add('hidden');
+                document.getElementById('register-screen').classList.remove('hidden');
+            } else {
+                const err = document.getElementById('gateway-error');
+                err.classList.remove('hidden');
+                err.classList.add('animate-bounce');
+                setTimeout(() => err.classList.remove('animate-bounce'), 1000);
+            }
+        });
+
+        // 2. PROFILE REGISTRATION
+        document.getElementById('register-form').addEventListener('submit', function(e) {
+            e.preventDefault();
+            currentUser = document.getElementById('username').value.trim();
+            
+            if(currentUser) {
+                document.getElementById('register-screen').classList.add('hidden');
+                
+                // Mount Dashboard Values
+                document.getElementById('current-username').innerText = currentUser;
+                document.getElementById('user-avatar-initial').innerText = currentUser.charAt(0).toUpperCase();
+                
+                // Open Main View
+                const mainApp = document.getElementById('main-app');
+                mainApp.classList.remove('hidden');
+                setTimeout(() => mainApp.classList.remove('opacity-0'), 50);
+
+                // Initial UI Syncs
+                renderServers();
+                renderFriends();
+                lucide.createIcons();
+            }
+        });
+
+        // NAVIGATION CONTROL
+        function switchTab(target) {
+            if (target === 'friends') {
+                currentActiveServerId = null;
+                document.getElementById('chat-tab').classList.add('hidden');
+                document.getElementById('server-sidebar').classList.add('hidden');
+                
+                document.getElementById('friends-tab').classList.remove('hidden');
+                document.getElementById('friends-sidebar').classList.remove('hidden');
+                document.getElementById('sidebar-header-title').innerText = "Larpcord Home";
+            } else {
+                document.getElementById('friends-tab').classList.add('hidden');
+                document.getElementById('friends-sidebar').classList.add('hidden');
+                
+                document.getElementById('chat-tab').classList.remove('hidden');
+                document.getElementById('server-sidebar').classList.remove('hidden');
+            }
+        }
+
+        function openServer(serverId) {
+            currentActiveServerId = serverId;
+            const targetServer = servers.find(s => s.id === serverId);
+            if (!targetServer) return;
+
+            switchTab('chat');
+            document.getElementById('sidebar-header-title').innerText = targetServer.name;
+            
+            // Set up context invite link
+            document.getElementById('invite-btn').onclick = function() {
+                const inviteLink = `${window.location.origin}${window.location.pathname}?invite=${targetServer.code}`;
+                navigator.clipboard.writeText(inviteLink);
+                alert(`Invite Link Copied!\n${inviteLink}`);
+            };
+
+            renderMessages();
+        }
+
+        // RENDERING UTILITIES
+        function renderServers() {
+            const container = document.getElementById('server-list');
+            container.innerHTML = '';
+            servers.forEach(server => {
+                const initials = server.name.split(' ').map(n => n[0]).join('').substring(0, 3).toUpperCase();
+                const btn = document.createElement('button');
+                btn.className = "group relative w-12 h-12 bg-zinc-800 hover:bg-indigo-600 text-zinc-200 hover:text-white rounded-3xl hover:rounded-2xl transition-all duration-300 flex items-center justify-center font-bold text-sm shadow-md";
+                btn.onclick = () => openServer(server.id);
+                btn.innerHTML = `
+                    ${initials}
+                    <span class="absolute left-16 bg-zinc-900 text-xs px-2 py-1 rounded shadow-md whitespace-nowrap opacity-0 group-hover:opacity-100 transition-opacity z-50 pointer-events-none">${server.name}</span>
+                `;
+                container.appendChild(btn);
+            });
+        }
+
+        function renderFriends() {
+            const container = document.getElementById('friends-display-list');
+            container.innerHTML = '';
+            friends.forEach(friend => {
+                const item = document.createElement('div');
+                item.className = "p-4 bg-[#1e2026] border border-zinc-800/80 rounded-xl flex items-center justify-between hover:border-zinc-700 transition-all";
+                item.innerHTML = `
+                    <div class="flex items-center space-x-3">
+                        <div class="w-10 h-10 bg-zinc-700 text-zinc-200 rounded-full flex items-center justify-center font-bold text-sm">
+                            ${friend.name.charAt(0).toUpperCase()}
+                        </div>
+                        <div>
+                            <div class="text-sm font-semibold text-white">${friend.name}</div>
+                            <div class="text-xs text-zinc-400 flex items-center space-x-1">
+                                <span class="w-2 h-2 ${friend.status === 'Online' ? 'bg-emerald-500' : 'bg-amber-500'} rounded-full inline-block"></span>
+                                <span>${friend.status}</span>
+                            </div>
+                        </div>
+                    </div>
+                    <button class="text-zinc-400 hover:text-white p-2 bg-zinc-800/50 hover:bg-indigo-600 rounded-lg transition-all">
+                        <i data-lucide="message-square" class="w-4 h-4"></i>
+                    </button>
+                `;
+                container.appendChild(item);
+            });
+            lucide.createIcons();
+        }
+
+        function renderMessages() {
+            const container = document.getElementById('chat-messages');
+            container.innerHTML = '';
+            const currentServer = servers.find(s => s.id === currentActiveServerId);
+            if (!currentServer) return;
+
+            currentServer.messages.forEach(msg => {
+                const initial = msg.user.charAt(0).toUpperCase();
+                const isMe = msg.user === currentUser;
+                const element = document.createElement('div');
+                element.className = `flex items-start space-x-3 p-2 rounded-xl transition-all hover:bg-zinc-800/20 max-w-3xl ${isMe ? 'ml-auto flex-row-reverse space-x-reverse' : ''}`;
+                element.innerHTML = `
+                    <div class="w-9 h-9 ${isMe ? 'bg-indigo-600' : 'bg-zinc-700'} rounded-full flex items-center justify-center font-bold text-xs text-white flex-shrink-0">
+                        ${initial}
+                    </div>
+                    <div>
+                        <div class="flex items-baseline space-x-2 ${isMe ? 'justify-end' : ''}">
+                            <span class="text-sm font-semibold ${isMe ? 'text-indigo-400' : 'text-white'}">${msg.user}</span>
+                            <span class="text-[10px] text-zinc-500">Just Now</span>
+                        </div>
+                        <p class="text-sm text-zinc-300 mt-1 bg-zinc-800/40 px-3 py-2 rounded-xl ${isMe ? 'bg-indigo-600/10 text-right border border-indigo-500/10' : ''}">${msg.text}</p>
+                    </div>
+                `;
+                container.appendChild(element);
+            });
+            container.scrollTop = container.scrollHeight;
+        }
+
+        // CHAT FORM INTERACTION
+        document.getElementById('chat-form').addEventListener('submit', function(e) {
+            e.preventDefault();
+            const input = document.getElementById('chat-input');
+            const val = input.value.trim();
+            if (!val || currentActiveServerId === null) return;
+
+            const targetServer = servers.find(s => s.id === currentActiveServerId);
+            if (targetServer) {
+                targetServer.messages.push({ user: currentUser, text: val });
+                input.value = '';
+                renderMessages();
+            }
+        });
+
+        // MODAL TOGGLES
+        function toggleModal(id, isOpen) {
+            const modal = document.getElementById(id);
+            if (isOpen) modal.classList.remove('hidden');
+            else modal.classList.add('hidden');
+        }
+
+        // CREATING NEW SERVERS
+        document.getElementById('create-server-form').addEventListener('submit', function(e) {
+            e.preventDefault();
+            const nameInput = document.getElementById('new-server-name');
+            const name = nameInput.value.trim();
+            if (name) {
+                const uniqueId = servers.length + 1;
+                const cleanCode = name.toLowerCase().replace(/[^a-z0-9]/g, '-') + '-' + Math.floor(1000 + Math.random() * 9000);
+                
+                servers.push({
+                    id: uniqueId,
+                    name: name,
+                    code: cleanCode,
+                    messages: [{ user: "System", text: `Welcome to the brand new ${name} channel!` }]
+                });
+
+                nameInput.value = '';
+                toggleModal('create-server-modal', false);
+                renderServers();
+                openServer(uniqueId);
+            }
+        });
+
+        // ADDING NEW FRIENDS
+        document.getElementById('add-friend-form').addEventListener('submit', function(e) {
+            e.preventDefault();
+            const friendInput = document.getElementById('new-friend-name');
+            const name = friendInput.value.trim();
+            if (name) {
+                friends.push({ name: name, status: "Online" });
+                friendInput.value = '';
+                toggleModal('add-friend-modal', false);
+                renderFriends();
+            }
+        });
+
+        // Parse explicit runtime styles & icons initially
+        lucide.createIcons();
+    </script>
+</body>
+</html>
